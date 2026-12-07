@@ -1,0 +1,27 @@
+name: 'PR Standards'
+description: 'Check a pull request title and description against Dev Herald PR standards'
+author: 'Dev Herald'
+
+inputs:
+  api-key:
+    description: 'Dev Herald project API token. The token selects the project.'
+    required: true
+  api-url:
+    description: 'Dev Herald PR standards endpoint'
+    required: false
+    default: 'https://dev-herald.com/api/v1/github/pr-standards'
+  title:
+    description: 'Pull request title'
+    required: true
+  body:
+    description: 'Pull request description'
+    required: false
+    default: ''
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
+
+branding:
+  icon: 'check-square'
+  color: 'blue'
