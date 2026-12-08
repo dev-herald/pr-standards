@@ -41,19 +41,6 @@ jobs:
       - name: Build and package
         run: pnpm run package
 
-      - name: Commit dist when it changes
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/
-          if git diff --cached --quiet; then
-            echo "dist is unchanged"
-          else
-            git commit -m "chore: update dist for release"
-            git push
-          fi
-
       - name: Bump version
         id: version
         env:
@@ -69,6 +56,8 @@ jobs:
       - name: Commit version bump
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json pnpm-lock.yaml
           git commit -m "chore: bump version to v${{ steps.version.outputs.new_version }}"
           git push

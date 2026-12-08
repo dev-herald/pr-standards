@@ -11,7 +11,7 @@ describe('action.yml', () => {
     expect(actionYml).not.toContain('${{');
   });
 
-  it('runs the committed Node 20 bundle', () => {
+  it('runs on Node 20 from dist/index.js', () => {
     expect(actionYml).toContain("using: 'node20'");
     expect(actionYml).toContain("main: 'dist/index.js'");
   });
@@ -25,5 +25,7 @@ describe('workflows', () => {
     const release = readFileSync(path.join(workflowDir, 'release.yml'), 'utf8');
     expect(release).toContain('workflow_dispatch:');
     expect(release).not.toContain('pull_request:');
+    expect(release).not.toContain('git add dist/');
+    expect(release).not.toContain('chore: update dist for release');
   });
 });
