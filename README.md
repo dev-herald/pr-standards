@@ -1,12 +1,21 @@
-# pr-standards
+# Dev Herald GitHub Action
 
-GitHub Action that checks a pull request title and description against the standards saved for a Dev Herald project.
+Enforce pull request title and description standards via [Dev Herald](https://dev-herald.com) — load the rules saved for your project and fail CI when a PR does not match.
 
-The action sends the project API token to `GET https://dev-herald.com/api/v1/github/pr-standards` and checks the title and description you pass in. The token selects the project. The request does not include an owner or a repository.
+[Docs](https://dev-herald.com/docs)
 
-## Use it from another repository
+---
 
-Save the project API token as a secret named `DEV_HERALD_API_KEY`, then call the action on `pull_request` and pass the title, description, and token:
+## Why You'll ❤️ This
+
+- Project-scoped rules — the API key selects the Dev Herald project; no owner or repository in the request
+- Conventional titles — `<type>(<scope>)!: <subject>` with your types, scopes, scope requirement, and breaking-change flag
+- Required description sections — when a title type is listed in `requiredForTypes`, the body needs a non-empty matching heading
+- Fast CI feedback — fail the check as soon as the title or description drifts from the saved standards
+
+## Simple Example
+
+Save the project API token as `DEV_HERALD_API_KEY`, then call the action on `pull_request`:
 
 ```yaml
 name: Dev Herald — PR standards
@@ -38,3 +47,15 @@ The title must match `<type>(<scope>)!: <subject>` using the project's types, sc
 When the title type is listed in `requiredForTypes`, the description must include a non-empty level-2 section whose heading matches the configured heading. HTML comments do not count as content. Text inside a fenced code block does not count as a heading.
 
 Pin `@v1`.
+
+## Points of Reference
+
+- 🏠 [Home](https://dev-herald.com)
+- 📚 [Full docs](https://dev-herald.com/docs)
+- 💬 [PR Comments action](https://github.com/dev-herald/comment)
+
+---
+
+## License
+
+MIT
