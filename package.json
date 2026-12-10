@@ -1,6 +1,6 @@
 {
   "name": "pr-standards",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "GitHub Action that checks a pull request title and description against Dev Herald PR standards.",
   "main": "dist/index.js",
   "scripts": {
