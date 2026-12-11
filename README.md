@@ -4,6 +4,8 @@ Enforce pull request title and description standards via [Dev Herald](https://de
 
 [Docs](https://dev-herald.com/docs)
 
+[Release Notes](https://dev-herald.com/docs/release-notes)
+
 ---
 
 ## Why You'll ❤️ This
@@ -38,7 +40,7 @@ jobs:
 
 - 🏠 [Home](https://dev-herald.com)
 - 📚 [Full docs](https://dev-herald.com/docs)
-- 📖 [Cookbook](./COOKBOOK.md)
+- 📄 [Release notes](https://dev-herald.com/docs/release-notes)
 - 💬 [PR Comments action](https://github.com/dev-herald/comment)
 
 ---
