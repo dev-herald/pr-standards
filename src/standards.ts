@@ -1,25 +1,35 @@
-export interface TitleRules {
-  types: string[];
-  scopes: string[];
-  scopeRequirement: 'off' | 'optional' | 'required';
-  allowBreakingChanges: boolean;
-}
+import { z } from 'zod';
 
-export interface DescriptionRules {
-  heading: string;
-  level: number;
-  requiredForTypes: string[];
-}
+const standardsResponseSchema = z.object({
+  data: z.object({
+    title: z.object({
+      types: z.array(z.string()),
+      scopes: z.array(z.string()),
+      scopeRequirement: z.enum(['off', 'optional', 'required']),
+      allowBreakingChanges: z.boolean(),
+    }),
+    description: z.object({
+      heading: z.string().refine((heading) => heading.trim().length > 0),
+      level: z.literal(2),
+      requiredForTypes: z.array(z.string()),
+    }),
+  }),
+});
 
-export interface PrStandards {
-  title: TitleRules;
-  description: DescriptionRules;
-}
+const apiErrorsSchema = z.object({
+  errors: z.array(
+    z.object({
+      message: z.string().optional(),
+      code: z.string().optional(),
+    }),
+  ),
+});
 
-interface ApiError {
-  message?: string;
-  code?: string;
-}
+export type TitleRules = z.infer<typeof standardsResponseSchema>['data']['title'];
+export type DescriptionRules = z.infer<typeof standardsResponseSchema>['data']['description'];
+export type PrStandards = z.infer<typeof standardsResponseSchema>['data'];
+
+const UNEXPECTED = 'Dev Herald returned an unexpected PR standards payload.';
 
 export async function fetchStandards(apiUrl: string, apiKey: string): Promise<PrStandards> {
   let response: Response;
@@ -46,7 +56,7 @@ export async function fetchStandards(apiUrl: string, apiKey: string): Promise<Pr
   return parseStandardsPayload(payload);
 }
 
-export function failureMessage(status: number, payload: unknown): string {
+export function failureMessage(status: number, payload: unknown, fallback?: string): string {
   const error = firstError(payload);
   if (status === 404 && error?.code === 'PR_STANDARDS_NOT_CONFIGURED') {
     return error.message || 'Pull request standards are not configured for this project.';
@@ -54,52 +64,15 @@ export function failureMessage(status: number, payload: unknown): string {
   if (error?.message) {
     return error.message;
   }
-  return `Dev Herald PR standards request failed (${status}).`;
+  return fallback ?? `Dev Herald PR standards request failed (${status}).`;
 }
 
 export function parseStandardsPayload(payload: unknown): PrStandards {
-  if (!isRecord(payload) || !isRecord(payload.data)) {
-    throw new Error('Dev Herald returned an unexpected PR standards payload.');
+  const parsed = standardsResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new Error(UNEXPECTED);
   }
-
-  const title = payload.data.title;
-  const description = payload.data.description;
-  if (!isRecord(title) || !isRecord(description)) {
-    throw new Error('Dev Herald returned an unexpected PR standards payload.');
-  }
-
-  const types = readStringArray(title.types);
-  const scopes = readStringArray(title.scopes);
-  const requiredForTypes = readStringArray(description.requiredForTypes);
-  const scopeRequirement = title.scopeRequirement;
-  const heading = description.heading;
-
-  if (
-    !types ||
-    !scopes ||
-    !requiredForTypes ||
-    (scopeRequirement !== 'off' && scopeRequirement !== 'optional' && scopeRequirement !== 'required') ||
-    typeof title.allowBreakingChanges !== 'boolean' ||
-    typeof heading !== 'string' ||
-    heading.trim().length === 0 ||
-    description.level !== 2
-  ) {
-    throw new Error('Dev Herald returned an unexpected PR standards payload.');
-  }
-
-  return {
-    title: {
-      types,
-      scopes,
-      scopeRequirement,
-      allowBreakingChanges: title.allowBreakingChanges,
-    },
-    description: {
-      heading,
-      level: 2,
-      requiredForTypes,
-    },
-  };
+  return parsed.data.data;
 }
 
 function parseJson(text: string): unknown {
@@ -110,27 +83,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-function firstError(payload: unknown): ApiError | undefined {
-  if (!isRecord(payload) || !Array.isArray(payload.errors)) {
-    return undefined;
-  }
-  const error = payload.errors[0];
-  if (!isRecord(error)) {
-    return undefined;
-  }
-  return {
-    message: typeof error.message === 'string' ? error.message : undefined,
-    code: typeof error.code === 'string' ? error.code : undefined,
-  };
-}
-
-function readStringArray(value: unknown): string[] | undefined {
-  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    return undefined;
-  }
-  return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+function firstError(payload: unknown): { message?: string; code?: string } | undefined {
+  const parsed = apiErrorsSchema.safeParse(payload);
+  return parsed.success ? parsed.data.errors[0] : undefined;
 }

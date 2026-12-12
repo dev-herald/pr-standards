@@ -1,5 +1,5 @@
 name: 'PR Standards'
-description: 'Check a pull request title and description against Dev Herald PR standards'
+description: 'Check a pull request title, description, and initiative counts against Dev Herald'
 author: 'Dev Herald'
 
 inputs:
@@ -11,10 +11,23 @@ inputs:
     required: false
     default: 'https://dev-herald.com/api/v1/github/pr-standards'
   title:
-    description: 'Pull request title'
-    required: true
+    description: 'Pull request title. Omit when this step only checks initiatives.'
+    required: false
+    default: ''
   body:
     description: 'Pull request description'
+    required: false
+    default: ''
+  initiatives:
+    description: 'YAML or JSON map of initiative slug to metric counts. Copy each slug and metric key from the initiative in the dashboard. Omit to skip the regression check. Set this or initiatives-path, not both.'
+    required: false
+    default: ''
+  initiatives-path:
+    description: 'Path to a JSON or YAML file with the same map as initiatives. Relative paths are from the workspace root. Set this or initiatives, not both.'
+    required: false
+    default: ''
+  base-sha:
+    description: 'Base commit to compare against. Defaults to the pull request base SHA, or the merge group base SHA. Pass it when the workflow is not a pull_request or merge_group event.'
     required: false
     default: ''
 

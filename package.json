@@ -1,7 +1,7 @@
 {
   "name": "pr-standards",
   "version": "1.0.1",
-  "description": "GitHub Action that checks a pull request title and description against Dev Herald PR standards.",
+  "description": "GitHub Action that checks a pull request title, description, and initiative counts against Dev Herald.",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -14,7 +14,9 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@actions/core": "^1.11.1"
+    "@actions/core": "^1.11.1",
+    "yaml": "^2.7.0",
+    "zod": "^4.2.1"
   },
   "devDependencies": {
     "@types/node": "^20.17.10",

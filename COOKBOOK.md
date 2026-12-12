@@ -1,6 +1,6 @@
 # Calling the PR standards action
 
-This guide is for a workflow in another repository. Pass the pull request title and description as inputs. The action loads the rules saved for the Dev Herald project selected by the API token, checks those two strings, and fails the step when they break the rules. That step result is what GitHub shows on the pull request.
+This guide is for a workflow in another repository. Pass the pull request title and description, initiative counts, or both. The action loads the rules saved for the Dev Herald project selected by the API token. It fails the step when the title or description breaks those rules, or when an initiative regression check does not pass. That step result is what GitHub shows on the pull request.
 
 Save the project API token as a secret named `DEV_HERALD_API_KEY`. Pin `dev-herald/pr-standards@v1`.
 
@@ -9,11 +9,14 @@ Save the project API token as a secret named `DEV_HERALD_API_KEY`. Pin `dev-hera
 | Input | Required | Default | What to pass |
 | --- | --- | --- | --- |
 | `api-key` | yes | | The project API token. The token selects the project. |
-| `title` | yes | | The pull request title. |
-| `body` | no | empty string | The pull request description. |
+| `title` | no | empty string | The pull request title. Omit it to skip the title and description check. |
+| `body` | no | empty string | The pull request description. Used only when `title` is set. |
+| `initiatives` | no | empty string | YAML or JSON map of initiative slug to metric counts. |
+| `initiatives-path` | no | empty string | Path to a JSON or YAML file with that same map. |
+| `base-sha` | no | the event base commit | Base commit for an initiative check. |
 | `api-url` | no | `https://dev-herald.com/api/v1/github/pr-standards` | The standards endpoint, or the Dev Herald origin. |
 
-`api-key` and `title` fail the step when they are omitted. The action masks `api-key` in the log.
+`api-key` fails the step when it is omitted. The action masks `api-key` in the log. A step that omits `title`, `initiatives`, and `initiatives-path` fails with `Set title, or set initiatives or initiatives-path.` Setting both `initiatives` and `initiatives-path` fails with `Set initiatives or initiatives-path, not both.`
 
 ### `api-url`
 
@@ -67,7 +70,15 @@ A saved configuration looks like this. Every type, scope, and heading comes from
 
 The examples below use this sample. A project with different types, scopes, or a different heading fails and passes different titles.
 
-## Example pull request workflow
+## How to run the checks
+
+Run the title check, the initiative check, or both. Each block below is one step. `api-key` is the project token. GitHub provides `secrets.DEV_HERALD_API_KEY` for pull requests opened in the same repository.
+
+`opened` covers a new pull request. `edited` runs again when the title or description changes. `reopened` covers a pull request that was closed and opened again. `synchronize` runs again when new commits are pushed.
+
+### Title and description only
+
+No checkout. The title and description come from the event. Omit `initiatives`.
 
 ```yaml
 name: Dev Herald — PR standards
@@ -88,11 +99,61 @@ jobs:
           body: ${{ github.event.pull_request.body }}
 ```
 
-`opened` covers a new pull request. `edited` runs again when the pull request is edited, which includes a title or description change. `reopened` covers a pull request that was closed and opened again. `synchronize` runs again when new commits are pushed. The title and description come from the event, so the job has no checkout step.
+An empty description arrives as an empty `body`. That passes when the title type does not require a description section. A passing step logs `Pull request title and description match project standards.`
 
-An empty description arrives as an empty `body`. That passes when the title type does not require a description section.
+### Initiatives only
 
-GitHub provides `secrets.DEV_HERALD_API_KEY` to this workflow for pull requests opened in the same repository.
+Omit `title`. The action does not load title standards. `base-sha` defaults to the pull request base commit. Record that commit's snapshot with the [health action](https://github.com/dev-herald/health) on the target branch. This step does not record one.
+
+```yaml
+name: Dev Herald — Initiative standards
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  initiatives:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check initiative standards
+        uses: dev-herald/pr-standards@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          initiatives: |
+            emotion-to-panda:
+              files: 12
+              usages: 96
+```
+
+A passing initiative logs `<name>: passed.`
+
+### Title and initiatives together
+
+Pass `title`, `body`, and `initiatives` to the same step. A failing title does not skip the initiative check. The step fails if either check fails. The title message stays the same as a title-only run, and the initiative message follows it after a blank line.
+
+```yaml
+name: Dev Herald — PR standards
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  pr-standards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check pull request standards
+        uses: dev-herald/pr-standards@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          title: ${{ github.event.pull_request.title }}
+          body: ${{ github.event.pull_request.body }}
+          initiatives: |
+            emotion-to-panda:
+              files: 12
+              usages: 96
+```
 
 To call another host, add `api-url`. An origin is enough:
 
@@ -106,7 +167,7 @@ To call another host, add `api-url`. An origin is enough:
           body: ${{ github.event.pull_request.body }}
 ```
 
-A passing step logs `Pull request title and description match project standards.` The action sets no outputs. Any failure message below is the step error.
+The action sets no outputs. Any failure message below is the step error.
 
 ## What the title check requires
 
@@ -236,6 +297,82 @@ HTTP/1.1 404
 The step fails with `errors[0].message`. When that 404 carries the code and omits the message, the step fails with `Pull request standards are not configured for this project.`
 
 Any other non-OK response fails the step with `errors[0].message` when that field is present. A private project on the free plan is one of those responses: `Private repositories require a Pro plan. Please upgrade to enable this project.` When the body has no message, the step fails with `Dev Herald PR standards request failed (<status>).` When the host cannot be reached, the message is `Could not reach Dev Herald PR standards at <url>: <reason>`.
+
+## Initiative regression checks
+
+An initiative check compares the counts from this pull request with the snapshot stored for the base commit. The [health action](https://github.com/dev-herald/health) records that snapshot, usually on pushes to the target branch. This action does not record a snapshot and does not post a comment.
+
+The policy for each initiative (`track`, `warn`, or `block`) is saved in Dev Herald. This step sends counts and fails from the result. It does not need saved title standards, so a step can omit `title` and only check initiatives.
+
+`initiatives` and `initiatives-path` use the same map the health action accepts: a slug, then each metric key and its count. Slugs are 1 to 80 characters of lowercase letters, numbers, and single hyphens. Metric keys are non-empty and contain no whitespace. Counts are non-negative numbers, including decimals such as coverage. A numeric string such as `"96"` is accepted. An empty map, an initiative with no metrics, a negative count, and a non-numeric value fail the step before the request.
+
+Relative `initiatives-path` values are resolved from `GITHUB_WORKSPACE`. An absolute path is used as given.
+
+`base-sha` defaults to `pull_request.base.sha` on `pull_request` and `pull_request_target`, and to `merge_group.base_sha` on `merge_group`. The action reads that value from the event payload. It does not use `GITHUB_SHA`, which on a pull request is the merge commit. Pass `base-sha` when the workflow is not one of those events. The value is lowercased and must be 7 to 40 hex characters. When neither the input nor the event has a base commit, the step fails with `base-sha is required to check initiatives. Pass the pull request base commit, or run on pull_request or merge_group.`
+
+The workflows in [How to run the checks](#how-to-run-the-checks) show the title check, the initiative check, and both in one step.
+
+A file works the same way:
+
+```yaml
+      - name: Check initiative standards
+        uses: dev-herald/pr-standards@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          initiatives-path: initiatives.yaml
+```
+
+### The request
+
+`api-url` is still the standards endpoint or the app origin. The action posts to that URL plus `/initiatives`.
+
+```http
+POST https://dev-herald.com/api/v1/github/pr-standards/initiatives
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer <api-key>
+
+{
+  "baseSha": "abc123def4567890abc123def4567890abc123de",
+  "initiatives": {
+    "emotion-to-panda": { "files": 12, "usages": 96 }
+  }
+}
+```
+
+There is no owner, repository name, or project id. A completed check returns 200 even when `data.passed` is false. The step exits non-zero from that flag, and also when any initiative conclusion is `fail`.
+
+A 200 body in another shape fails with `Dev Herald returned an unexpected initiative check payload.` A non-OK response fails with `errors[0].message` when that field is present. When the body has no message, the step fails with `Dev Herald initiative check failed (<status>).` When the host cannot be reached, the message is `Could not reach Dev Herald initiative check at <url>: <reason>`.
+
+### What the step does with the result
+
+| Conclusion | Step |
+| --- | --- |
+| `pass` | Logs `<name>: passed.` |
+| `skipped` | Logs `<name>: tracked, not enforced.` A `track` policy uses this conclusion. |
+| `warn` | Logs a warning and does not fail the step. |
+| `fail` | Fails the step. |
+
+A regression annotation names the initiative, then each metric as `<label>: <base> → <head> (<change>)`. Change is the head count minus the base count, with a sign. Labels come from the API. The annotation then says how many metrics moved backward and tells the author to resolve the regressions before merging.
+
+```text
+Migrate Emotion to Panda CSS: this pull request introduces a regression.
+Affected files: 12 → 13 (+1)
+Legacy usages: 96 → 104 (+8)
+Regression policy violated: 2 metrics.
+Resolve the regressions before merging this pull request.
+```
+
+A missing baseline does not invent a delta:
+
+```text
+Migrate Emotion to Panda CSS: no snapshot is stored for base commit abc123def4567890abc123def4567890abc123de.
+Record initiative measurements for that commit before enforcing this check.
+```
+
+The job summary heading is `Dev Herald — Initiative standards`. Each failing or warning initiative gets a Metric / Base / PR / Change table. A summary write error is logged and does not turn a passing check into a failure.
+
+Make the check required in branch protection so a failing step blocks the merge. Run the health action on the target branch so the base commit has a snapshot before the pull request is judged.
 
 ## How a release is published
 
