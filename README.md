@@ -4,6 +4,8 @@ Enforce pull request title, description, and initiative standards via [Dev Heral
 
 [Docs](https://dev-herald.com/docs)
 
+[Release Notes](https://dev-herald.com/docs/release-notes)
+
 ---
 
 ## Why You'll ❤️ This
@@ -84,7 +86,7 @@ Pass `title`, `body`, and `initiatives` together. A failing title does not skip 
 
 - 🏠 [Home](https://dev-herald.com)
 - 📚 [Full docs](https://dev-herald.com/docs)
-- 📖 [Cookbook](./COOKBOOK.md)
+- 📄 [Release notes](https://dev-herald.com/docs/release-notes)
 - 💬 [PR Comments action](https://github.com/dev-herald/comment)
 - 📈 [Health action](https://github.com/dev-herald/health)
 
