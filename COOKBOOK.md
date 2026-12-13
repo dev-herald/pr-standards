@@ -378,7 +378,7 @@ Make the check required in branch protection so a failing step blocks the merge.
 
 **Release** (`.github/workflows/release.yml`) is the only workflow in this repository. It runs when someone dispatches it by hand.
 
-In the Actions tab, open **Release** and choose **Run workflow**. The input `version_bump` is `patch` (the default), `minor`, or `major`. Run it from `main` unless you intend to tag another branch. The job checks out the branch you select and pushes the version commit back to that branch.
+In the Actions tab, open **Release** and choose **Run workflow**. The input `version_bump` is `patch` (the default), `minor`, or `major`. Run it from `main` unless you intend to tag another branch. The job checks out the branch you select and pushes the dist commit, when the bundle changed, and the version commit back to that branch.
 
 The workflow has `contents: write` and uses `secrets.GITHUB_TOKEN` for the checkout, the push, and `gh`.
 
@@ -388,15 +388,16 @@ The job does this, in order:
 2. Set up pnpm and Node 20.
 3. `pnpm install --frozen-lockfile`.
 4. `pnpm run package`, which compiles the TypeScript and then bundles `src/main.ts` with ncc into `dist/`.
-5. `pnpm version <patch|minor|major> --no-git-tag-version`, which updates the `version` in `package.json`. The git commit and the tags are created in the following steps.
-6. Commit `package.json` and `pnpm-lock.yaml` as `chore: bump version to v<version>`, as `github-actions[bot]`, and push that commit.
-7. Create an annotated tag `v<version>` with the message `Release v<version>`.
-8. Force-update the annotated tag `v<major>` with the message `Update v<major> to v<version>`. The major is the number before the first dot, so `1.2.3` moves `v1`.
-9. Push `v<version>`, then force-push `v<major>`.
-10. Open a GitHub Release for `v<version>` titled `v<version>`, with notes generated from the commits.
+5. Stage `dist/`. When that diff is non-empty, commit it as `chore: update dist for release`, as `github-actions[bot]`, and push. This runs before the version bump.
+6. `pnpm version <patch|minor|major> --no-git-tag-version`, which updates the `version` in `package.json`. The git commit and the tags are created in the following steps.
+7. Commit `package.json` and `pnpm-lock.yaml` as `chore: bump version to v<version>`, as `github-actions[bot]`, and push that commit.
+8. Create an annotated tag `v<version>` with the message `Release v<version>`.
+9. Force-update the annotated tag `v<major>` with the message `Update v<major> to v<version>`. The major is the number before the first dot, so `1.2.3` moves `v1`.
+10. Push `v<version>`, then force-push `v<major>`.
+11. Open a GitHub Release for `v<version>` titled `v<version>`, with notes generated from the commits.
 
 `package.json` on `main` is `1.0.0` until the first dispatch. From that version, `patch` publishes `v1.0.1` and points `v1` at it, `minor` publishes `v1.1.0` and points `v1` at it, and `major` publishes `v2.0.0` and points `v2` at it.
 
 Callers keep using `dev-herald/pr-standards@v1`. That tag moves on every release whose version starts with `1`. A release `v1.2.3` stays on that exact commit. `v1` moves to it.
 
-`dist/` is listed in `.gitignore`. The package step writes the bundle on the runner, including `dist/index.js`, which is the file `action.yml` tells GitHub to run on Node 20. The version commit adds `package.json` and `pnpm-lock.yaml`. The tags point at that commit. The published ref contains the source and the manifest, and leaves the bundle out.
+`dist/` is tracked. The package step writes the bundle on the runner, including `dist/index.js`, which is the file `action.yml` tells GitHub to run on Node 20. When the bundle changed, that commit is pushed before the version bump. The version commit adds `package.json` and `pnpm-lock.yaml`. The tags point at that commit, so the published ref contains the bundle.

@@ -41,6 +41,23 @@ jobs:
       - name: Build and package
         run: pnpm run package
 
+      - name: Configure Git
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit dist changes if any
+        run: |
+          set -euo pipefail
+          git add dist/
+          if git diff --staged --quiet; then
+            echo "No changes to dist/"
+          else
+            git commit -m "chore: update dist for release"
+            git push
+          fi
+
       - name: Bump version
         id: version
         env:
