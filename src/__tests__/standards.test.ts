@@ -9,7 +9,7 @@ const standards = {
     scopes: ['api', 'web'],
     scopeRequirement: 'optional',
     allowBreakingChanges: true,
-    delimiter: 'colon',
+    titleDelimiter: 'colon',
   },
   description: {
     heading: 'Summary',
@@ -115,27 +115,35 @@ describe('parseStandardsPayload', () => {
     },
   };
 
-  it('treats a missing delimiter as colon', () => {
-    expect(parseStandardsPayload(payload).title.delimiter).toBe('colon');
+  it('treats a missing titleDelimiter as colon', () => {
+    expect(parseStandardsPayload(payload).title.titleDelimiter).toBe('colon');
   });
 
-  it('keeps a slash or both delimiter from the payload', () => {
+  it('keeps a slash or both titleDelimiter from the payload', () => {
     expect(
       parseStandardsPayload({
-        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'slash' } },
-      }).title.delimiter,
+        data: { ...payload.data, title: { ...payload.data.title, titleDelimiter: 'slash' } },
+      }).title.titleDelimiter,
     ).toBe('slash');
     expect(
       parseStandardsPayload({
-        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'both' } },
-      }).title.delimiter,
+        data: { ...payload.data, title: { ...payload.data.title, titleDelimiter: 'both' } },
+      }).title.titleDelimiter,
     ).toBe('both');
   });
 
-  it('rejects an unknown delimiter', () => {
+  it('ignores a delimiter field and stays colon-only', () => {
+    expect(
+      parseStandardsPayload({
+        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'both' } },
+      }).title.titleDelimiter,
+    ).toBe('colon');
+  });
+
+  it('rejects an unknown titleDelimiter', () => {
     expect(() =>
       parseStandardsPayload({
-        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'pipe' } },
+        data: { ...payload.data, title: { ...payload.data.title, titleDelimiter: 'pipe' } },
       }),
     ).toThrow('Dev Herald returned an unexpected PR standards payload.');
   });

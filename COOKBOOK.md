@@ -56,7 +56,7 @@ A saved configuration looks like this. Every type, scope, and heading comes from
       "scopes": ["api", "web"],
       "scopeRequirement": "optional",
       "allowBreakingChanges": true,
-      "delimiter": "colon"
+      "titleDelimiter": "colon"
     },
     "description": {
       "heading": "Summary",
@@ -67,7 +67,7 @@ A saved configuration looks like this. Every type, scope, and heading comes from
 }
 ```
 
-`scopeRequirement` is `off`, `optional`, or `required`. `delimiter` is `colon`, `slash`, or `both`. A missing `delimiter` is treated as `colon`. `description.level` is `2`. `allowBreakingChanges` is a boolean. `types`, `scopes`, and `requiredForTypes` are arrays of strings. `heading` is a non-empty string. A 200 response in any other shape fails the step with `Dev Herald returned an unexpected PR standards payload.`
+`scopeRequirement` is `off`, `optional`, or `required`. `titleDelimiter` is `colon`, `slash`, or `both`. A missing `titleDelimiter` is treated as `colon`. `description.level` is `2`. `allowBreakingChanges` is a boolean. `types`, `scopes`, and `requiredForTypes` are arrays of strings. `heading` is a non-empty string. A 200 response in any other shape fails the step with `Dev Herald returned an unexpected PR standards payload.`
 
 The examples below use this sample. A project with different types, scopes, or a different heading fails and passes different titles.
 
@@ -172,9 +172,9 @@ The action sets no outputs. Any failure message below is the step error.
 
 ## What the title check requires
 
-`title.delimiter` chooses the unscoped title shape:
+`title.titleDelimiter` chooses the unscoped title shape:
 
-| `delimiter` | Unscoped titles that pass |
+| `titleDelimiter` | Unscoped titles that pass |
 | --- | --- |
 | `colon` (also when the field is missing) | `feat: add standards` |
 | `slash` | `feat/calculator widget` |
@@ -194,7 +194,7 @@ The slash shape is unscoped:
 
 Whether the title includes a scope or a `!` depends on the saved rules below. Parentheses stay the only scope form. A scoped title still uses a colon: `feat(api): add standards`. Slash titles cannot carry a scope or a `!`, so `feat(api)/calculator widget` and `feat!/calculator widget` fail. `scopeRequirement: required` still rejects an unscoped slash title.
 
-The type is the longest configured type that matches the start of the title, compared without regard to case. The next character has to be `(`, `!`, or `:`. When the delimiter is `slash` or `both`, `/` is also a type terminator. With types `fix` and `fixup`, the title `fixup: tidy tests` is a `fixup`. A title that starts with none of the configured types fails with a shape message for that delimiter, then `Allowed types:` and the project's `types`. Under the sample (`delimiter: colon`) that message is:
+The type is the longest configured type that matches the start of the title, compared without regard to case. The next character has to be `(`, `!`, or `:`. When the delimiter is `slash` or `both`, `/` is also a type terminator. With types `fix` and `fixup`, the title `fixup: tidy tests` is a `fixup`. A title that starts with none of the configured types fails with a shape message for that delimiter, then `Allowed types:` and the project's `types`. Under the sample (`titleDelimiter: colon`) that message is:
 
 ```text
 Pull request title must use <type>(<scope>)!: <subject>. Allowed types: feat, fix, chore.
