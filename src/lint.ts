@@ -34,17 +34,21 @@ function checkTitle(
   title: string,
   rules: TitleRules,
 ): { ok: true; type: string } | LintFailure {
-  const matched = matchType(title, rules.types);
+  const delimiter = rules.delimiter ?? 'colon';
+  const matched = matchType(title, rules.types, delimiter);
   if (!matched) {
     return fail(
-      `Pull request title must use <type>(<scope>)!: <subject>. Allowed types: ${formatList(rules.types)}.`,
+      `Pull request title must use ${titleShape(delimiter)}. Allowed types: ${formatList(rules.types)}.`,
     );
   }
 
   let index = matched.length;
-  const next = title[index];
 
-  if (next === '(') {
+  if (title[index] === '/') {
+    return checkSlashTitle(title, index, matched, rules, delimiter);
+  }
+
+  if (title[index] === '(') {
     if (rules.scopeRequirement === 'off') {
       return fail('Pull request title must not include a scope.');
     }
@@ -80,7 +84,11 @@ function checkTitle(
   }
 
   if (title[index] !== ':') {
-    return fail('Pull request title must use <type>(<scope>)!: <subject>.');
+    return fail(`Pull request title must use ${titleShape(delimiter)}.`);
+  }
+
+  if (delimiter === 'slash' && title[matched.length] !== '(') {
+    return fail(`Pull request title must use ${titleShape(delimiter)}.`);
   }
 
   const afterColon = title.slice(index + 1);
@@ -90,6 +98,31 @@ function checkTitle(
   }
 
   return { ok: true, type: matched };
+}
+
+function checkSlashTitle(
+  title: string,
+  slashIndex: number,
+  type: string,
+  rules: TitleRules,
+  delimiter: TitleRules['delimiter'],
+): { ok: true; type: string } | LintFailure {
+  if (delimiter === 'colon') {
+    return fail(`Pull request title must use ${titleShape(delimiter)}.`);
+  }
+
+  if (rules.scopeRequirement === 'required') {
+    return fail(
+      `Pull request title must include a scope. Allowed scopes: ${formatList(rules.scopes)}.`,
+    );
+  }
+
+  const subject = title.slice(slashIndex + 1);
+  if (subject.trim().length === 0) {
+    return fail('Pull request title must include a non-empty subject after the slash.');
+  }
+
+  return { ok: true, type };
 }
 
 function checkDescription(body: string, rules: DescriptionRules, type: string): LintResult {
@@ -180,9 +213,14 @@ function findSection(body: string, heading: string, level: number): SectionMatch
   return { found, hasContent };
 }
 
-function matchType(title: string, types: string[]): string | undefined {
+function matchType(
+  title: string,
+  types: string[],
+  delimiter: TitleRules['delimiter'],
+): string | undefined {
   const ranked = [...types].sort((left, right) => right.length - left.length);
   const lower = title.toLowerCase();
+  const allowSlash = delimiter === 'slash' || delimiter === 'both';
 
   for (const type of ranked) {
     const token = type.toLowerCase();
@@ -190,12 +228,22 @@ function matchType(title: string, types: string[]): string | undefined {
       continue;
     }
     const next = title[token.length];
-    if (next === '(' || next === '!' || next === ':') {
+    if (next === '(' || next === '!' || next === ':' || (allowSlash && next === '/')) {
       return type;
     }
   }
 
   return undefined;
+}
+
+function titleShape(delimiter: TitleRules['delimiter']): string {
+  if (delimiter === 'slash') {
+    return '<type>/<subject> or <type>(<scope>)!: <subject>';
+  }
+  if (delimiter === 'both') {
+    return '<type>(<scope>)!: <subject> or <type>/<subject>';
+  }
+  return '<type>(<scope>)!: <subject>';
 }
 
 function matchAtx(line: string): { level: number; text: string } | null {

@@ -11,7 +11,7 @@ Enforce pull request title, description, and initiative standards via [Dev Heral
 ## Why You'll ❤️ This
 
 - Project-scoped rules — the API key selects the Dev Herald project; no owner or repository in the request
-- Conventional titles — `<type>(<scope>)!: <subject>` with your types, scopes, scope requirement, and breaking-change flag
+- Conventional titles — `<type>(<scope>)!: <subject>`, and `<type>/<subject>` when the project delimiter is `slash` or `both`, with your types, scopes, scope requirement, breaking-change flag, and delimiter
 - Required description sections — when a title type is listed in `requiredForTypes`, the body needs a non-empty matching heading
 - Initiative regression gates — fail the check when a block initiative moves backward against the base commit, or when that commit has no snapshot
 - Independent checks — pass a title, initiative counts, or both. An initiatives-only step does not need saved title standards

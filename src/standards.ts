@@ -7,6 +7,7 @@ const standardsResponseSchema = z.object({
       scopes: z.array(z.string()),
       scopeRequirement: z.enum(['off', 'optional', 'required']),
       allowBreakingChanges: z.boolean(),
+      delimiter: z.enum(['colon', 'slash', 'both']).default('colon'),
     }),
     description: z.object({
       heading: z.string().refine((heading) => heading.trim().length > 0),
