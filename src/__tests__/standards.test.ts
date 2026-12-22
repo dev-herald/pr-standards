@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchStandards } from '../standards';
+import { fetchStandards, parseStandardsPayload } from '../standards';
 
 const endpoint = 'https://dev-herald.com/api/v1/github/pr-standards';
 
@@ -9,6 +9,7 @@ const standards = {
     scopes: ['api', 'web'],
     scopeRequirement: 'optional',
     allowBreakingChanges: true,
+    delimiter: 'colon',
   },
   description: {
     heading: 'Summary',
@@ -94,6 +95,49 @@ describe('fetchStandards', () => {
     await expect(fetchStandards(endpoint, 'dv_abc')).rejects.toThrow(
       'Dev Herald returned an unexpected PR standards payload.',
     );
+  });
+});
+
+describe('parseStandardsPayload', () => {
+  const payload = {
+    data: {
+      title: {
+        types: ['feat', 'fix', 'chore'],
+        scopes: ['api', 'web'],
+        scopeRequirement: 'optional',
+        allowBreakingChanges: true,
+      },
+      description: {
+        heading: 'Summary',
+        level: 2,
+        requiredForTypes: ['feat', 'fix'],
+      },
+    },
+  };
+
+  it('treats a missing delimiter as colon', () => {
+    expect(parseStandardsPayload(payload).title.delimiter).toBe('colon');
+  });
+
+  it('keeps a slash or both delimiter from the payload', () => {
+    expect(
+      parseStandardsPayload({
+        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'slash' } },
+      }).title.delimiter,
+    ).toBe('slash');
+    expect(
+      parseStandardsPayload({
+        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'both' } },
+      }).title.delimiter,
+    ).toBe('both');
+  });
+
+  it('rejects an unknown delimiter', () => {
+    expect(() =>
+      parseStandardsPayload({
+        data: { ...payload.data, title: { ...payload.data.title, delimiter: 'pipe' } },
+      }),
+    ).toThrow('Dev Herald returned an unexpected PR standards payload.');
   });
 });
 
