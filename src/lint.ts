@@ -34,7 +34,7 @@ function checkTitle(
   title: string,
   rules: TitleRules,
 ): { ok: true; type: string } | LintFailure {
-  const delimiter = rules.delimiter ?? 'colon';
+  const delimiter = rules.titleDelimiter ?? 'colon';
   const matched = matchType(title, rules.types, delimiter);
   if (!matched) {
     return fail(
@@ -105,7 +105,7 @@ function checkSlashTitle(
   slashIndex: number,
   type: string,
   rules: TitleRules,
-  delimiter: TitleRules['delimiter'],
+  delimiter: TitleRules['titleDelimiter'],
 ): { ok: true; type: string } | LintFailure {
   if (delimiter === 'colon') {
     return fail(`Pull request title must use ${titleShape(delimiter)}.`);
@@ -216,7 +216,7 @@ function findSection(body: string, heading: string, level: number): SectionMatch
 function matchType(
   title: string,
   types: string[],
-  delimiter: TitleRules['delimiter'],
+  delimiter: TitleRules['titleDelimiter'],
 ): string | undefined {
   const ranked = [...types].sort((left, right) => right.length - left.length);
   const lower = title.toLowerCase();
@@ -236,7 +236,7 @@ function matchType(
   return undefined;
 }
 
-function titleShape(delimiter: TitleRules['delimiter']): string {
+function titleShape(delimiter: TitleRules['titleDelimiter']): string {
   if (delimiter === 'slash') {
     return '<type>/<subject> or <type>(<scope>)!: <subject>';
   }

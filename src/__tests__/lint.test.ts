@@ -12,7 +12,7 @@ function standards(overrides?: {
       scopes: ['api', 'web'],
       scopeRequirement: 'optional',
       allowBreakingChanges: true,
-      delimiter: 'colon',
+      titleDelimiter: 'colon',
       ...overrides?.title,
     },
     description: {
@@ -138,42 +138,42 @@ describe('title', () => {
 describe('slash delimiter', () => {
   it('accepts an unscoped slash title when the delimiter is both', () => {
     expect(
-      lintPullRequest('feat/calculator widget', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('feat/calculator widget', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('accepts optional whitespace after the slash', () => {
     expect(
-      lintPullRequest('feat/ calculator widget', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('feat/ calculator widget', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('keeps extra slashes in a slash subject', () => {
     expect(
-      lintPullRequest('feat/calculator/widget', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('feat/calculator/widget', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('matches a slash type without regard to case', () => {
     expect(
-      lintPullRequest('Feat/calculator widget', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('Feat/calculator widget', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('still accepts a colon title when the delimiter is both', () => {
     expect(
-      lintPullRequest('feat: add standards', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('feat: add standards', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('still accepts a scoped colon title when the delimiter is both', () => {
     expect(
-      lintPullRequest('feat(api): add standards', summaryBody(), standards({ title: { delimiter: 'both' } })).ok,
+      lintPullRequest('feat(api): add standards', summaryBody(), standards({ title: { titleDelimiter: 'both' } })).ok,
     ).toBe(true);
   });
 
   it('rejects an empty slash subject', () => {
-    const result = lintPullRequest('feat/', summaryBody(), standards({ title: { delimiter: 'both' } }));
+    const result = lintPullRequest('feat/', summaryBody(), standards({ title: { titleDelimiter: 'both' } }));
     expect(result).toMatchObject({
       ok: false,
       message: 'Pull request title must include a non-empty subject after the slash.',
@@ -181,7 +181,7 @@ describe('slash delimiter', () => {
   });
 
   it('rejects a whitespace-only slash subject', () => {
-    const result = lintPullRequest('feat/   ', summaryBody(), standards({ title: { delimiter: 'both' } }));
+    const result = lintPullRequest('feat/   ', summaryBody(), standards({ title: { titleDelimiter: 'both' } }));
     expect(result).toMatchObject({
       ok: false,
       message: 'Pull request title must include a non-empty subject after the slash.',
@@ -192,7 +192,7 @@ describe('slash delimiter', () => {
     const result = lintPullRequest(
       'feat(api)/calculator widget',
       summaryBody(),
-      standards({ title: { delimiter: 'both' } }),
+      standards({ title: { titleDelimiter: 'both' } }),
     );
     expect(result).toMatchObject({
       ok: false,
@@ -204,7 +204,7 @@ describe('slash delimiter', () => {
     const result = lintPullRequest(
       'feat!/calculator widget',
       summaryBody(),
-      standards({ title: { delimiter: 'both' } }),
+      standards({ title: { titleDelimiter: 'both' } }),
     );
     expect(result).toMatchObject({
       ok: false,
@@ -216,7 +216,7 @@ describe('slash delimiter', () => {
     const result = lintPullRequest(
       'feat/calculator widget',
       summaryBody(),
-      standards({ title: { delimiter: 'both', scopeRequirement: 'required' } }),
+      standards({ title: { titleDelimiter: 'both', scopeRequirement: 'required' } }),
     );
     expect(result).toMatchObject({
       ok: false,
@@ -226,7 +226,7 @@ describe('slash delimiter', () => {
 
   it('accepts an unscoped slash title when the delimiter is slash', () => {
     expect(
-      lintPullRequest('feat/calculator widget', summaryBody(), standards({ title: { delimiter: 'slash' } })).ok,
+      lintPullRequest('feat/calculator widget', summaryBody(), standards({ title: { titleDelimiter: 'slash' } })).ok,
     ).toBe(true);
   });
 
@@ -234,7 +234,7 @@ describe('slash delimiter', () => {
     const result = lintPullRequest(
       'feat: add standards',
       summaryBody(),
-      standards({ title: { delimiter: 'slash' } }),
+      standards({ title: { titleDelimiter: 'slash' } }),
     );
     expect(result).toMatchObject({
       ok: false,
@@ -247,7 +247,7 @@ describe('slash delimiter', () => {
       lintPullRequest(
         'feat(api): add standards',
         summaryBody(),
-        standards({ title: { delimiter: 'slash' } }),
+        standards({ title: { titleDelimiter: 'slash' } }),
       ).ok,
     ).toBe(true);
   });
@@ -262,7 +262,7 @@ describe('description', () => {
     const result = lintPullRequest(
       'feat/calculator widget',
       '',
-      standards({ title: { delimiter: 'both' } }),
+      standards({ title: { titleDelimiter: 'both' } }),
     );
     expect(result).toMatchObject({
       ok: false,
